@@ -277,7 +277,7 @@ class plxMedias {
 	 * @author	Stephane F, J.P. Pourrez (bazooka07)
 	 **/
 	public function newDir($newdir) {
-		if (empty(trim($newdir))) {
+		if (empty(trim($newdir)) or ltrim($newdir, '/') != basename($newdir)) {
 			return plxMsg::Error(L_PLXMEDIAS_NEW_FOLDER_ERR);
 		}
 
@@ -502,46 +502,57 @@ class plxMedias {
 		}
 
 		# Anti-hacking
-		$oldname = PLX_ROOT . $_SESSION['medias'] . basename($oldname);
-		$newname = basename($newname);
+		$realPath = realpath($this->path);
+		$realOldname = realpath($oldname); # renvoie false si le fichier n'existe pas
+		if(
+			$realPath === false or
+			$realOldname === false or
+			strpos($realOldname, $realPath . DIRECTORY_SEPARATOR) !== 0 or
+			!is_writable($realOldname) or
+			basename($newname) != $newname) {
+			return plxMsg::Error(L_RENAME_FILE_ERR);
+		}
 
 		# Déplacement du fichier
-		$result = false;
-		if(is_readable($oldname) AND is_file($oldname)) {
-			$dirname = dirname($oldname)."/";
-			$old_stats = pathinfo($oldname);
-			$tmp_stats = pathinfo($newname);
-			$new_stats = array(
-				'dirname'	=> $old_stats['dirname'] . '/',
-				'filename'	=> plxUtils::urlify($tmp_stats['filename']),
-				'counter'	=> '',
-				'extension'	=> '.' . $old_stats['extension'],
-			);
-			# On teste l'existence du nouveau fichier et on formate le nom pour éviter les doublons
-			$i = 1;
-			while(file_exists(implode('', array_values($new_stats)))) {
-				$new_stats['counter'] = str_pad(strval($i), 2, '-', STR_PAD_LEFT);
-				$i++;
-			}
-			# changement du nom du fichier
-			$filename = implode('', array_values($new_stats));
-			if($result = rename($oldname, $filename)) {
-				# changement du nom de la miniature
-				$old_thumbName = plxUtils::thumbName($oldname);
-				if(is_writable($old_thumbName)) {
-					$new_thumbName = plxUtils::thumbName($filename);
-					if(rename($old_thumbName, $new_thumbName)) {
-						# changement du nom de la vignette
-						$path = str_replace($this->path, $this->path.'.thumbs/', $dirname);
-						$old_thumbName = $path.$filename;
-						if(is_writable($old_thumbName)) {
-							$new_thumbName = $path.basename($filename);
-							$result = rename($old_thumbName, $new_thumbName);
-						}
-					}
-				}
+		$new_stats = array(
+			'dirname'	=> dirname($realOldname) . DIRECTORY_SEPARATOR,
+			'filename'	=> plxUtils::urlify(pathinfo($newname, PATHINFO_FILENAME)),
+			'counter'	=> '',
+			'extension'	=> '.' . pathinfo($realOldname, PATHINFO_EXTENSION),
+		);
+		# On teste l'existence du nouveau fichier et on formate le nom pour éviter les doublons
+		$i = 1;
+		while(file_exists(implode('', array_values($new_stats)))) {
+			$new_stats['counter'] = str_pad(strval($i), 2, '-', STR_PAD_LEFT);
+			$i++;
+			if($i >= 10) {
+				return plxMsg::Error(L_RENAME_FILE_ERR);
 			}
 		}
-		return $result? plxMsg::Info(L_RENAME_FILE_SUCCESSFUL): plxMsg::Error(L_RENAME_FILE_ERR);
+		# changement du nom du fichier
+		$filename = implode('', array_values($new_stats));
+		if(rename($oldname, $filename)) {
+			# changement du nom de la vignette si elle existe
+			$old_thumbname = preg_replace('#^(' . $realPath . DIRECTORY_SEPARATOR . ')#', "$1.thumbs" . DIRECTORY_SEPARATOR, $realOldname);
+			if(is_writable($old_thumbname)) { # may be not exist
+				if(!rename($old_thumbname, preg_replace('#' . basename($realOldname) . '$#', basename($filename), $old_thumbname))) {
+					return plxMsg::Error(L_RENAME_FILE_ERR);
+				}
+			}
+
+			# changement du nom de la miniature
+			$old_thumbName = plxUtils::thumbName($realOldname);
+			if($old_thumbName != $realOldname and is_writable($old_thumbName)) {
+				$new_thumbName = plxUtils::thumbName($filename);
+				if(!rename($old_thumbName, $new_thumbName)) {
+					return plxMsg::Error(L_RENAME_FILE_ERR);
+				}
+			}
+
+			# Complete success
+			return plxMsg::Info(L_RENAME_FILE_SUCCESSFUL);
+		}
+
+		return plxMsg::Error(L_RENAME_FILE_ERR);
 	}
 }
