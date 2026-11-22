@@ -16,6 +16,17 @@ a.button:hover {
 	color: yellow;
 }
 
+dialog {
+	&::backdrop {
+		background: hsl(0 0 0 / .5);
+		backdrop-filter: blur(5px);
+	}
+}
+
+dialog button {
+	background-color: transparent;
+}
+
 /* ---------- Authentication ---------- */
 
 .logo {
@@ -387,6 +398,15 @@ input[maxlength="3"] {
 	text-align: center;
 }
 
+#id_toggle {
+	display: none;
+}
+
+#id_toggle:checked + form,
+#id_toggle:not(:checked) + form + form {
+	display: none;
+}
+
 .toggler {
 	display: none;
 }
@@ -680,36 +700,16 @@ th.checkbox {
 
 /* pour la fenêtre modale de la visionneuse d'image */
 
-.modal {
-	display: block;
-	width: 100%;
-	position: absolute;
-}
-
-.modal__overlay {
-	top: 0;
-	right: 0;
-	bottom: 0;
-	left: 0;
-	position: fixed;
-	z-index: 999;
-	text-align: right;
-}
-
-.modal__box {
-	position: relative;
-	text-align: center;
-	border: 1px solid #666;
-	/* background-color: #fff; */
+#dlgZoombox {
+	padding: 0;
 	background-image: url('images/squares.png');
 }
 
-.modal input {
+#dlgZoombox button {
 	position: absolute;
-	right: 100px;
-	top: 30px;
-	display: none;
-	z-index: -10;
+	right: 1rem;
+	top: 1rem;
+	background-color: #fff;
 }
 
 .modal label {
@@ -1092,3 +1092,16 @@ select::-ms-expand {/*for IE10*/
 	display: none;
 }
 
+#medias-table th[data-key]:after {
+	margin-left: 1rem;
+	content: '🠭 🠯';
+	white-space: nowrap;
+}
+
+#medias-table th[data-key].sorted:after {
+	content: '🠯';
+}
+
+#medias-table th[data-key].sorted.reverse:after {
+	content: '🠭';
+}
