@@ -129,7 +129,7 @@ class plxMedias {
 			glob($src.'*'),
 			function($item) { return !preg_match('@\.tb\.\w+$@', $item); } # On rejette les miniatures
 		) as $filename) {
-			if(is_dir($filename)) { continue; }
+			if(is_dir($filename) or basename($filename) == 'index.html') { continue; }
 
 			$thumbInfos = false;
 			$sample = self::DEFAULT_THUMBNAIL;
