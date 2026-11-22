@@ -909,6 +909,22 @@ a.overlay {
 	cursor: pointer;
 }
 
+/* ---- medias ---- */
+
+#medias-table th[data-key]:after {
+	margin-left: 1rem;
+	content: '🠭 🠯';
+	white-space: nowrap;
+}
+
+#medias-table th[data-key].sorted:after {
+	content: '🠯';
+}
+
+#medias-table th[data-key].sorted.reverse:after {
+	content: '🠭';
+}
+
 /* ------- Popup Medias Manager ------ */
 
 body.mediasManager .aside {
@@ -1090,18 +1106,4 @@ select::-ms-expand {/*for IE10*/
 
 #container_tenantId:not(.active) {
 	display: none;
-}
-
-#medias-table th[data-key]:after {
-	margin-left: 1rem;
-	content: '🠭 🠯';
-	white-space: nowrap;
-}
-
-#medias-table th[data-key].sorted:after {
-	content: '🠯';
-}
-
-#medias-table th[data-key].sorted.reverse:after {
-	content: '🠭';
 }
