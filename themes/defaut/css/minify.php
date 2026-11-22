@@ -4,11 +4,16 @@
 const PLX_ROOT = __DIR__ . '/../../../';
 const PLX_CORE = PLX_ROOT . 'core/';
 
+$cwd = getcwd() . DIRECTORY_SEPARATOR;
+echo 'PLX_CORE: ' . realpath(PLX_CORE) . DIRECTORY_SEPARATOR . PHP_EOL;
+echo 'cwd: ' . $cwd . PHP_EOL;
+echo  PHP_EOL;
+
 require PLX_CORE . 'lib/class.plx.utils.php';
 
 foreach(array('plucss', 'theme', 'print',) as $f) {
 	echo $f . ' ';
-	$src = __DIR__ . '/' . $f . '.css';
+	$src = $cwd . $f . '.css';
 	if(!file_exists($src)) {
 		echo 'missing' . PHP_EOL;
 		continue;
