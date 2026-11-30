@@ -131,8 +131,8 @@ if ($plxAdmin->aConf['lostpassword']) {
     if (!empty($_POST['lostpassword_id'])) {
         $resp = $plxAdmin->sendLostPasswordEmail($_POST['lostpassword_id']);
         if ($resp === true) {
-			$msg = L_LOST_PASSWORD_SUCCESS;
-			$css = 'alert green';
+            $msg = L_LOST_PASSWORD_SUCCESS;
+            $css = 'alert green';
         } else {
             @error_log('Lost password error. ID : ' . $_POST['lostpassword_id'] . ' IP : ' . plxUtils::getIp());
             $msg = $resp;
@@ -141,8 +141,8 @@ if ($plxAdmin->aConf['lostpassword']) {
     }
 
     # Change password
-    elseif (!empty($_POST['editpassword'])) {
-        $result = $plxAdmin->editPassword($_POST);
+    elseif (!empty($_POST['passwordBtn'])) {
+        $result = $plxAdmin->editUsers($_POST);
         $msg = $result ? $_SESSION['info'] : $_SESSION['error'];
         $css = 'alert ' . ($result ? 'green' : 'red');
     }
@@ -177,8 +177,8 @@ plxUtils::cleanHeaders();
 
             $action = PAGE_LOGIN;
             if(!empty($redirect)) {
-				$action .= '?p=' . plxUtils::strCheck(urlencode($redirect));
-			}
+                $action .= '?p=' . plxUtils::strCheck(urlencode($redirect));
+            }
 
             switch (isset($_GET['action']) ? $_GET['action'] : false) {
                 case 'lostpassword': # Affichage du formulaire d'envoi du mail de changement de mot de passe
@@ -248,8 +248,7 @@ plxUtils::cleanHeaders();
                                 ?>
                                 <div class="grid">
                                     <div class="col sml-12 text-center">
-                                        <input type="submit" name="editpassword"
-                                               value="<?= L_PROFIL_UPDATE_PASSWORD ?>"/>
+                                        <input type="submit" name="passwordBtn" value="<?= L_PROFIL_UPDATE_PASSWORD ?>"/>
                                     </div>
                                 </div>
                             </fieldset>
@@ -258,7 +257,7 @@ plxUtils::cleanHeaders();
                     } else {
                         # Hook plugins
                         eval($plxAdmin->plxPlugins->callHook('AdminAuthTopChangePasswordError'));
-                        ?>
+?>
                         <h1 class="h5 text-center"><strong><?= L_PROFIL_CHANGE_PASSWORD ?></strong></h1>
                         <div class="alert red">
                             <?= L_LOST_PASSWORD_ERROR ?>
@@ -269,14 +268,14 @@ plxUtils::cleanHeaders();
                     }
                     break;
                 default: # Affichage du formulaire de connexion à l'administration
-?>
-                    <?php eval($plxAdmin->plxPlugins->callHook('AdminAuthTop')) # Hook plugins
+                    # Hook plugins
+                    eval($plxAdmin->plxPlugins->callHook('AdminAuthTop'))
 ?>
                     <form action="<?= $action ?>" method="post" id="form_auth">
                         <fieldset>
                             <?= plxToken::getTokenPostMethod() ?>
                             <h1 class="h5 text-center"><strong><?= L_LOGIN_PAGE ?></strong></h1>
-                            <?php (!empty($msg)) ? plxUtils::showMsg($msg, $css) : ''; ?>
+                            <?php plxUtils::showMsg($msg, $css); ?>
                             <div class="grid">
                                 <div class="col sml-12">
                                     <i class="ico icon-user"></i>
@@ -313,10 +312,10 @@ plxUtils::cleanHeaders();
 <?php
             }
 ?>
-			<p class="text-center">
-				<small><a class="back" href="<?= PLX_ROOT; ?>"><span><?= L_BACK_TO_SITE ?></span></a>
-					- <?= L_POWERED_BY ?></small>
-			</p>
+            <p class="text-center">
+                <small><a class="back" href="<?= PLX_ROOT; ?>"><span><?= L_BACK_TO_SITE ?></span></a>
+                    - <?= L_POWERED_BY ?></small>
+            </p>
         </div>
 
     </section>

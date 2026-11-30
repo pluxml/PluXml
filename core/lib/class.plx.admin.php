@@ -539,18 +539,16 @@ EOT;
 	 * @return	bool
 	 * @author	Stéphane F, J.P. Pourrez @bazooka07
 	 **/
-	public function editProfil($content) {
-
-		$this->checkScriptname('profil');
-
+	private function _editProfil(&$content) {
 		if(plxUtils::checkProfil($content) !== true) {
 			return false;
 		}
 
-		$this->aUsers[$_SESSION['user']]['name'] = $content['fullname'];
-		$this->aUsers[$_SESSION['user']]['infos'] = plxUtils::strCheck($content['content']);
-		$this->aUsers[$_SESSION['user']]['email'] = $content['email'];
-		$this->aUsers[$_SESSION['user']]['lang'] = $content['lang'];
+		$user_id = $_SESSION['user'];
+		$this->aUsers[$user_id]['fullname'] = $content['fullname'];
+		$this->aUsers[$user_id]['infos'] = plxUtils::strCheck($content['content']);
+		$this->aUsers[$user_id]['email'] = $content['email'];
+		$this->aUsers[$user_id]['lang'] = $content['lang'];
 
 		$_SESSION['admin_lang'] = $content['lang'];
 
@@ -560,7 +558,7 @@ EOT;
 			return false;
 		}
 
-		return $this->editUsers(null, true);
+		return true;
 	}
 
 	/**
@@ -570,10 +568,7 @@ EOT;
 	 * @return	bool
 	 * @author	Stéphane F, PEdro "P3ter" CADETE, Jean-Pierre Pourrez @bazooka07
 	 **/
-	public function editPassword($content) {
-
-		$this->checkScriptname('auth', 'profil');
-
+	private function _editPassword(&$content) {
 		if(plxUtils::checkProfil($content) !== true) {
 			return false;
 		}
@@ -603,7 +598,7 @@ EOT;
 		$salt = plxUtils::charAleatoire(10);
 		$this->aUsers[$user_id]['salt'] = $salt;
 		$this->aUsers[$user_id]['password'] = sha1($salt . md5($content['password']));
-		return $this->editUsers(null, true);
+		return true;
 	}
 
 	/**
@@ -728,168 +723,198 @@ EOT;
 	/**
 	 * Méthode qui édite le fichier XML des utilisateurs
 	 *
+	 * editPassword, editProfil, editUser deprecated !
+	 * For checking :
+	 * grep -E 'edit(Password|Profil|Users?)' core/admin/*.php
+	 *
 	 * @param	array|null $content	informations sur les utilisateurs
 	 * @return	bool
 	 * @author	Stéphane F, Pedro "P3ter" CADETE, , J.P. Pourrez @bazooka07
 	 **/
 	public function editUsers($content, $action=false) {
-		if($this->checkScriptname('auth', 'profil', 'user', false)) {
-			# Changement de mot de passe
-			$content = null;
-		} else {
-			$this->checkScriptname('parametres_users');
-			$this->checkProfil(PROFIL_ADMIN);
-		}
-
-		$save = $this->aUsers;
 		# Hook plugins
 		if(eval($this->plxPlugins->callHook('plxAdminEditUsersBegin'))) { return false; }
 
-		# suppression
-		if(!empty($content['selection'])) {
-			if($content['selection']=='delete' AND isset($content['idUser']) AND empty($content['update'])) {
-				foreach($content['idUser'] as $user_id) {
-					if(!preg_match('#^\d{3}$#', $user_id) or !array_key_exists($user_id, $this->aUsers) or $user_id == '001') {
-						# $user_id invalide ou pas de suppression pour le 1er utilisateur (webmaster)
-						continue;
-					}
-
-					$this->aUsers[$user_id]['delete'] = 1;
-					$this->aUsers[$user_id]['active'] = 0;
-					foreach(array(/* 'login', 'name', */ 'password', 'salt', 'infos', 'email', 'lang', 'password_token', 'password_token_expiry',) as $k) {
-						# Suppression des données personnelles
-						$this->aUsers[$user_id][$k] = '';
-					}
-					$action = true;
-				}
-			} else {
-				return plxMsg::Error(L_SAVE_ERR.' '.path('XMLFILE_USERS'));
-			}
-		}
-
-		# mise à jour de la liste des utilisateurs
-		elseif(!empty($content['update'])) {
-			# On récupère le dernier identifiant
-			$a = array_keys($this->aUsers);
-			rsort($a);
-			$new_userid = str_pad($a[0]+1, 3, '0', STR_PAD_LEFT);
-
-			foreach($content['users'] as $user_id=>$user_infos) {
-				$new_user = ($user_id == $new_userid);
-				if($new_user and empty(trim($user_infos['fullname'])) and empty(trim($user_infos['login']))) {
-					# Pas de nouvel utilisateur
-					continue;
-				}
-
-				if(!array_key_exists($user_id, $this->aUsers) and !$new_user) {
-					continue;
-				}
-
-				if(!$new_user and empty(trim($user_infos['password']))) {
-					unset($user_infos['password']);
-				}
-
-				if(plxUtils::checkProfil($user_infos) !== true) {
-					return false;
-				}
-
-				if($new_user) {
-					# Nouvel utilisateur dans le tableau des utilisateurs
-					$this->aUsers[$user_id] = array(
-						'delete'				=> 0,
-						'lang'					=> $this->aConf['default_lang'],
-						'infos'					=> '',
-						'password_token'		=> '',
-						'password_token_expiry'	=> '',
-					);
-				}
-
-				if(isset($user_infos['password'])) {
-					if($new_user and empty($user_infos['password'])) {
-						# Mot de passe obligatoire pour un nouvel utilisateur
-						$this->aUsers = $save;
-						return plxMsg::Error(L_ERR_INVALID_PASSWORD.' ('.L_CONFIG_USER.' <em>'.$user_infos['login'].'</em>)');
-					}
-
-					$salt = plxUtils::charAleatoire(10);
-					$this->aUsers[$user_id]['salt'] = $salt;
-					$this->aUsers[$user_id]['password'] = sha1($salt . md5($user_infos['password']));
-				}
-
-				if($user_id == '001' or $_SESSION['user'] == $user_id) {
-					$active = '1';
-					$profil = ($user_id == '001') ? PROFIL_ADMIN : $this->aUsers[$user_id]['profil'];
-				} else {
-					$active = ($content[$user_id]['active'] == '1') ? 1 : 0;
-					$profil = filter_var(
-						$content[$user_id]['profil'],
-						FILTER_VALIDATE_INT,
-						array(
-							'options'	=> array(
-								'default'	=> PROFIL_WRITER,
-								'min'		=> PROFIL_ADMIN, # valeur: 0
-								'max'		=> PROFIL_WRITER, # valeur: 5
-							),
-						)
-					);
-
-					$this->aUsers[$user_id]['login'] = $user_infos['login'];
-					$this->aUsers[$user_id]['name'] = $user_infos['fullname'];
-					$this->aUsers[$user_id]['active'] = $active;
-					$this->aUsers[$user_id]['profil'] = $profil;
-				}
-
-				$this->aUsers[$user_id]['login'] = $user_infos['login'];
-				$this->aUsers[$user_id]['name'] = $user_infos['fullname'];
-				$this->aUsers[$user_id]['active'] = ($user_id == '001') ? 1 : $user_infos['active'];
-				$this->aUsers[$user_id]['profil'] = ($user_id == '001') ? PROFIL_ADMIN : $user_infos['profil'];
-				$this->aUsers[$user_id]['email'] = $user_infos['email'];
-
-				# Hook plugins
-				eval($this->plxPlugins->callHook('plxAdminEditUsersUpdate'));
-			}
-
-			$action = true;
-		}
-
-		if($action !== true) {
+		if(
+			!($this->checkScriptname('parametres_users', false) and (isset($content['selectionBtn']) or isset($content['updateBtn']))) and
+			!($this->checkScriptname('profil', false) and (isset($content['profilBtn']) or isset($content['passwordBtn']))) and
+			!($this->checkScriptname('auth', false) and isset($content['passwordBtn'])) and
+			!($this->checkScriptname('user', false) and isset($content['userBtn']))
+		) {
 			return plxMsg::Error(L_SAVE_ERR);
 		}
 
-		# sauvegarde
-		$users_name = array();
-		$users_login = array();
-		$users_email = array();
+		$filename = path('XMLFILE_USERS');
+		$fp = fopen($filename, 'rb+');
+		try {
+			# On verrouille l'accès au fichier
+			flock($fp, LOCK_EX);
 
-		# On génére le fichier XML
-		ob_start();
+			# On recharge la liste la plus récente des utilisateurs dans le tableau $this->aUsers;
+			$this->getUsers($filename);
+
+			# On sauvegarde avant modification en cas d'erreur
+			$save = $this->aUsers;
+
+			$result = true;
+
+			if(isset($content['selectionBtn'])) {
+				# suppression
+				if($content['selection']=='delete' AND isset($content['idUser'])) {
+					foreach($content['idUser'] as $user_id) {
+						if(!preg_match('#^\d{3}$#', $user_id) or !array_key_exists($user_id, $this->aUsers) or $user_id == '001') {
+							# $user_id invalide ou pas de suppression pour le 1er utilisateur (webmaster)
+							continue;
+						}
+
+						$this->aUsers[$user_id]['delete'] = 1;
+						$this->aUsers[$user_id]['active'] = 0;
+						foreach(array(/* 'login', 'name', */ 'password', 'salt', 'infos', 'email', 'lang', 'password_token', 'password_token_expiry',) as $k) {
+							# Suppression des données personnelles
+							$this->aUsers[$user_id][$k] = '';
+						}
+					}
+				} else {
+					return plxMsg::Error(L_SAVE_ERR.' '.path('XMLFILE_USERS'));
+				}
+			} elseif(isset($content['updateBtn'])) {
+				# mise à jour de la liste des utilisateurs
+
+				# On récupère le dernier identifiant
+				$a = array_keys($this->aUsers);
+				rsort($a);
+				$new_userid = str_pad($a[0]+1, 3, '0', STR_PAD_LEFT);
+
+				foreach($content['users'] as $user_id=>$user_infos) {
+					$new_user = ($user_id == $new_userid);
+					if($new_user and empty(trim($user_infos['fullname'])) and empty(trim($user_infos['login']))) {
+						# Pas de nouvel utilisateur
+						continue;
+					}
+
+					if(!array_key_exists($user_id, $this->aUsers) and !$new_user) {
+						# Identifiant utilisateur inconnu
+						continue;
+					}
+
+					if(!$new_user and empty(trim($user_infos['password']))) {
+						# Pas de sauvegarde du mot de passe pour les utilisateurq enregistrés sauf changement
+						unset($user_infos['password']);
+					}
+
+					if(plxUtils::checkProfil($user_infos) !== true) {
+						# Une ou plusieurs valeurs incorrectes dans le profil
+						return false;
+					}
+
+					if($new_user) {
+						# Nouvel utilisateur dans le tableau des utilisateurs
+						$this->aUsers[$user_id] = array(
+							'delete'				=> 0,
+							'lang'					=> $this->aConf['default_lang'],
+							'infos'					=> '',
+							'password_token'		=> '',
+							'password_token_expiry'	=> '',
+						);
+					}
+
+					if(isset($user_infos['password'])) {
+						if($new_user and empty($user_infos['password'])) {
+							# Mot de passe obligatoire pour un nouvel utilisateur
+							$this->aUsers = $save;
+							return plxMsg::Error(L_ERR_INVALID_PASSWORD.' ('.L_CONFIG_USER.' <em>'.$user_infos['login'].'</em>)');
+						}
+
+						$salt = plxUtils::charAleatoire(10);
+						$this->aUsers[$user_id]['salt'] = $salt;
+						$this->aUsers[$user_id]['password'] = sha1($salt . md5($user_infos['password']));
+					}
+
+					if($user_id == '001' or $_SESSION['user'] == $user_id) {
+						$active = '1';
+						$profil = ($user_id == '001') ? PROFIL_ADMIN : $this->aUsers[$user_id]['profil'];
+					} else {
+						$active = ($content[$user_id]['active'] == '1') ? 1 : 0;
+						$profil = filter_var(
+							$content[$user_id]['profil'],
+							FILTER_VALIDATE_INT,
+							array(
+								'options'	=> array(
+									'default'	=> PROFIL_WRITER,
+									'min'		=> PROFIL_ADMIN, # valeur: 0
+									'max'		=> PROFIL_WRITER, # valeur: 5
+								),
+							)
+						);
+
+						$this->aUsers[$user_id]['login'] = $user_infos['login'];
+						$this->aUsers[$user_id]['name'] = $user_infos['fullname'];
+						$this->aUsers[$user_id]['active'] = $active;
+						$this->aUsers[$user_id]['profil'] = $profil;
+					}
+
+					$this->aUsers[$user_id]['login'] = $user_infos['login'];
+					$this->aUsers[$user_id]['name'] = $user_infos['fullname'];
+					$this->aUsers[$user_id]['active'] = ($user_id == '001') ? 1 : $user_infos['active'];
+					$this->aUsers[$user_id]['profil'] = ($user_id == '001') ? PROFIL_ADMIN : $user_infos['profil'];
+					$this->aUsers[$user_id]['email'] = $user_infos['email'];
+
+					# Hook plugins
+					eval($this->plxPlugins->callHook('plxAdminEditUsersUpdate'));
+				}
+			} elseif(isset($content['profilBtn'])) {
+				# Mise à jour de son propre profil utilisateur
+				$result = $this->_editProfil($content);
+			} elseif(isset($content['passwordBtn'])) {
+				# Changement du mot de passe
+				$result = $this->_editPassword($content);
+			} elseif(isset($content['userBtn'])) {
+				# Modification du profil d'un utilisateur par l'administrateur
+				$result = $this->_editUser($content);
+			} else {
+				# erreur : commande inconnue
+				return plxMsg::Error(L_SAVE_ERR);
+			}
+
+			if($result === false) {
+				# le message d'erreur est géré par une fonction _editXxxxx()
+				return false;
+			}
+
+			# sauvegarde
+			$users_name = array();
+			$users_login = array();
+			$users_email = array();
+
+			# On génére le fichier XML
+			ob_start();
 ?>
 <document>
 <?php
-		foreach($this->aUsers as $user_id => $user) {
-			# controle de l'unicité du nom de l'utilisateur
-			if(in_array($user['name'], $users_name)) {
-				$this->aUsers = $save;
-				return plxMsg::Error(L_ERR_USERNAME_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['name']));
-			}
-
-			if (empty($user['delete'])) {
-				$users_name[] = $user['name'];
-
-				# controle de l'unicité du login de l'utilisateur
-				if(in_array($user['login'], $users_login)) {
-					return plxMsg::Error(L_ERR_LOGIN_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['login']));
+			foreach($this->aUsers as $user_id => $user) {
+				# controle de l'unicité du nom de l'utilisateur
+				if(in_array($user['name'], $users_name)) {
+					$this->aUsers = $save;
+					return plxMsg::Error(L_ERR_USERNAME_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['name']));
 				}
-				$users_login[] = $user['login'];
 
-				# controle de l'unicité de l'adresse e-mail
-				if(in_array($user['email'], $users_email)) {
-					return plxMsg::Error(L_ERR_EMAIL_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['email']));
+				if (empty($user['delete'])) {
+					$users_name[] = $user['name'];
+
+					# controle de l'unicité du login de l'utilisateur
+					if(in_array($user['login'], $users_login)) {
+						return plxMsg::Error(L_ERR_LOGIN_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['login']));
+					}
+					$users_login[] = $user['login'];
+
+					# controle de l'unicité de l'adresse e-mail
+					if(in_array($user['email'], $users_email)) {
+						return plxMsg::Error(L_ERR_EMAIL_ALREADY_EXISTS.' : '.plxUtils::strCheck($user['email']));
+					}
+					$users_email[] = $user['email'];
 				}
-				$users_email[] = $user['email'];
-			}
 
-			$infos = !empty(trim($user['infos'])) ? '<![CDATA[' . plxUtils::cdataCheck($user['infos'], true) . ']]>' : '';
+				$infos = !empty(trim($user['infos'])) ? '<![CDATA[' . plxUtils::cdataCheck($user['infos'], true) . ']]>' : '';
 ?>
 	<user number="<?= $user_id ?>" active="<?= $user['active'] ?>" profil="<?= $user['profil'] ?>" delete="<?= $user['delete'] ?>">
 		<login><?= $user['login'] ?></login>
@@ -902,23 +927,31 @@ EOT;
 		<password_token><?= $user['password_token'] ?></password_token>
 		<password_token_expiry><?= $user['password_token_expiry'] ?></password_token_expiry>
 <?php
-			# Hook plugins
-			eval($this->plxPlugins->callHook('plxAdminEditUsersXml'));
+				# Hook plugins
+				eval($this->plxPlugins->callHook('plxAdminEditUsersXml'));
 ?>
 	</user>
 <?php
-		}
+			}
 ?>
 </document>
 <?php
-		# On écrit le fichier
-		if(plxUtils::write(XML_HEADER . ob_get_clean(), path('XMLFILE_USERS'))) {
-			return plxMsg::Info(L_SAVE_SUCCESSFUL);
-		}
+			# On écrit le fichier
+			rewind($fp);
+			$size = fwrite($fp, XML_HEADER . ob_get_clean());
+			if($size !== false) {
+				fflush($fp);
+				ftruncate($fp, $size);
+				return plxMsg::Info(L_SAVE_SUCCESSFUL);
+			}
 
-		# Echec à l'écriture du fichier
-		$this->aUsers = $save;
-		return plxMsg::Error(L_SAVE_ERR.' '.path('XMLFILE_USERS'));
+			# Echec à l'écriture du fichier
+			$this->aUsers = $save;
+			return plxMsg::Error(L_SAVE_ERR.' '.path('XMLFILE_USERS'));
+		} finally {
+			# Enlève le verrou sur le fichier si besoin
+			fclose($fp);
+		}
 	}
 
 	/**
@@ -928,10 +961,7 @@ EOT;
 	 * @return	bool
 	 * @author	Stephane F., J.P. Pourrez @bazooka07
 	 **/
-	public function editUser($content) {
-
-		$this->checkScriptname('user');
-
+	private function _editUser(&$content) {
 		if(plxUtils::checkProfil($content) !== true) {
 			return false;
 		}
@@ -943,7 +973,7 @@ EOT;
 		# Hook plugins
 		eval($this->plxPlugins->callHook('plxAdminEditUser'));
 
-		return $this->editUsers(null, true);
+		return true;
 	}
 
 	/**

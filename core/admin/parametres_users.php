@@ -22,10 +22,12 @@ if($plxAdmin->aUsers) {
 $new_userid = str_pad(strval(intval($a[0]) + 1), 3, '0', STR_PAD_LEFT);
 
 # Edition des utilisateurs
-if (!empty($_POST)) {
+if (isset($_POST['updateBtn']) or (isset($_POST['selectionBtn']) and !empty($_POST['selection']))) {
 	if(!$plxAdmin->editUsers($_POST)) {
+		# Echec. On sauvegarde les données saisies pour remplir le formulaire <form>
 		$_SESSION['new_user'] = $_POST['users'][$new_userid];
 	} else {
+		# Succès
 		unset($_SESSION['new_user']);
 	}
 	reloadPage();
@@ -55,10 +57,10 @@ $inputs = array('fullname', 'login', 'password', 'email');
 		<input type="submit" name="selectionBtn" value="<?= L_OK ?>" data-selection="idUser[]" />
 		<?= plxToken::getTokenPostMethod() ?>
 		<span class="sml-hide med-show">&nbsp;&nbsp;&nbsp;</span>
-		<input type="submit" name="update" value="<?= L_CONFIG_USERS_UPDATE ?>" />
+		<input type="submit" name="updateBtn" value="<?= L_CONFIG_USERS_UPDATE ?>" />
 	</div>
 
-	<?php eval($plxAdmin->plxPlugins->callHook('AdminUsersTop')); # Hook Plugins ?>
+<?php eval($plxAdmin->plxPlugins->callHook('AdminUsersTop')); # Hook Plugins ?>
 
 	<div class="scrollable-table">
 	<table id="users-table" class="full-width">

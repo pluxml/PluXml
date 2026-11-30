@@ -17,9 +17,9 @@ if(!isset($plxAdmin)) {
 eval($plxAdmin->plxPlugins->callHook('AdminUserPrepend'));
 
 # On édite la page statique
-if(!empty($_POST) AND isset($plxAdmin->aUsers[ $_POST['id'] ])) {
-	$plxAdmin->editUser($_POST);
-	header('Location: user.php?p='.$_POST['id']);
+if(isset($_POST['userBtn']) and !empty($_POST['id']) and isset($plxAdmin->aUsers[$_POST['id']])) {
+	$plxAdmin->editUsers($_POST);
+	header('Location: user.php?p=' . $_POST['id']);
 	exit;
 }
 
@@ -45,7 +45,7 @@ require 'top.php';
 		<h2><?= L_USER_PAGE_TITLE ?> "<?= plxUtils::strCheck($plxAdmin->aUsers[$id]['name']); ?>"</h2>
 		<p><a class="back" href="parametres_users.php"><?= L_USER_BACK_TO_PAGE ?></a></p>
 		<?= plxToken::getTokenPostMethod() ?>
-		<input type="submit" value="<?= L_USER_UPDATE ?>"/>
+		<input type="submit" name = "userBtn" value="<?= L_USER_UPDATE ?>"/>
 	</div>
 <?php eval($plxAdmin->plxPlugins->callHook('AdminUserTop')) # Hook Plugins ?>
 	<fieldset>

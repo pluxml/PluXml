@@ -943,6 +943,10 @@ class plxUtils {
 	 * @param	string	$format_end des balises après le message
 	 **/
 	public static function showMsg($msg, $class='',$format_start='<p class="#CLASS">',$format_end='</p>') {
+		if(empty(trim($msg))) {
+			return;
+		}
+
 		$format_start = str_replace('#CLASS',($class != '' ? $class : 'msg'),$format_start);
 		echo $format_start.$msg.$format_end;
 	}

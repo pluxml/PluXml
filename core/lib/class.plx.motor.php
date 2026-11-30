@@ -50,7 +50,7 @@ class plxMotor {
 	public $aCats = array(); # Tableau de toutes les catégories
 	public $aStats = array(); # Tableau de toutes les pages statiques
 	public $aTags = array(); # Tableau des tags
-	public $aUsers = array(); # Tableau des utilisateurs
+	public $aUsers = null; # Tableau des utilisateurs
 	public $aTemplates = array(); # Tableau des templates
 
 	public $plxGlob_arts = null; # Objet plxGlob des articles
@@ -647,6 +647,7 @@ class plxMotor {
 		if(isset($iTags['user']) AND isset($iTags['login'])) {
 			$nb = sizeof($iTags['login']);
 			$size=ceil(sizeof($iTags['user'])/$nb);
+			$this->aUsers = array();
 			# On boucle sur $nb
 			for($i = 0; $i < $nb; $i++) {
 				$attributes = $values[$iTags['user'][$i*$size]]['attributes'];

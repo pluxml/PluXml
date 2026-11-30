@@ -17,12 +17,8 @@ if(!isset($plxAdmin)) {
 eval($plxAdmin->plxPlugins->callHook('AdminProfilPrepend'));
 
 # On édite la configuration
-if(!empty($_POST)) {
-	if(!empty($_POST['profil']))
-		$plxAdmin->editProfil($_POST);
-	elseif(!empty($_POST['passwordBtn']))
-		$plxAdmin->editPassword($_POST);
-
+if(isset($_POST['profilBtn']) or isset($_POST['passwordBtn'])) {
+	$plxAdmin->editUsers($_POST);
 	reloadPage();
 }
 
@@ -33,11 +29,10 @@ $_profil = $plxAdmin->aUsers[$_SESSION['user']];
 ?>
 
 <form method="post" id="form_profil">
-
 	<div class="inline-form action-bar">
 		<h2><?= L_PROFIL_EDIT_TITLE ?></h2>
 		<p><label><?= L_PROFIL_LOGIN ?>&nbsp;:&nbsp;<strong><?= plxUtils::strCheck($_profil['login']) ?></strong></label></p>
-		<input type="submit" name="profil" value="<?= L_PROFIL_UPDATE ?>" />
+		<input type="submit" name="profilBtn" value="<?= L_PROFIL_UPDATE ?>" />
 	</div>
 <?php eval($plxAdmin->plxPlugins->callHook('AdminProfilTop')) # Hook Plugins ?>
 	<fieldset>
