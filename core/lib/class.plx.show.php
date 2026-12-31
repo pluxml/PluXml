@@ -658,22 +658,26 @@ class plxShow
 	 * Méthode qui affiche le titre de l'article linké (variable $type='link') ou non
 	 *
 	 * @param type    type d'affichage : link => sous forme de lien
+	 * @param echo	  si à VRAI affichage à l'écran
 	 * @scope    home,categorie,article,tags,archives
 	 * @author    Anthony GUÉRIN, Florent MONTHEL, Stephane F
 	 **/
-	public function artTitle($type = '')
+	public function artTitle($type = '', $echo = true)
 	{
+		
 
 		if ($type == 'link') { # Type lien
 			$id = intval($this->plxMotor->plxRecord_arts->f('numero'));
 			$title = plxUtils::strCheck($this->plxMotor->plxRecord_arts->f('title'));
 			$url = $this->plxMotor->plxRecord_arts->f('url');
-			# On effectue l'affichage
-?>
-<a href="<?= $this->plxMotor->urlRewrite('?' . L_ARTICLE_URL . $id . '/' . $url) ?>" title="<?= $title ?>"><?= $title ?></a>
-<?php
+			$etitle = '<a href="'. $this->plxMotor->urlRewrite('?' . L_ARTICLE_URL . $id . '/' . $url) .'" title="'. $title .'">'. $title .'</a>';
 		} else { # Type normal
-			echo plxUtils::strCheck($this->plxMotor->plxRecord_arts->f('title'));
+			$etitle = plxUtils::strCheck($this->plxMotor->plxRecord_arts->f('title'));
+		}
+		if ($echo === false) {
+			return $etitle;
+		} else {
+			echo $etitle;
 		}
 	}
 
